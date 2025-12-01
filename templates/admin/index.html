@@ -1,0 +1,313 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'admin/css/dashboard.css' %}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block extrahead %}
+{# Inject Django data as JSON using json_script for safe serialization #}
+{{ chart_data|json_script:"dashboard-data" }}
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+
+    {% if app_list %}
+        <button class="mobile-nav-toggle" aria-controls="mobile-app-panel" aria-expanded="false">
+            ☰ Apps
+        </button>
+        <div id="mobile-app-panel" class="mobile-app-panel" aria-hidden="true">
+            <div class="mobile-app-panel__content">
+                <div class="mobile-app-panel__header">
+                    <h3>Models</h3>
+                    <button class="mobile-nav-close" aria-label="Close apps panel">×</button>
+                </div>
+                <div class="mobile-app-panel__body">
+                    <ul class="mobile-model-list">
+                        {% for app in app_list %}
+                            {% for model in app.models %}
+                                {% if model.admin_url %}
+                                    <li><a class="mobile-model-link" href="{{ model.admin_url }}">{{ model.name }}</a></li>
+                                {% endif %}
+                            {% endfor %}
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Hero KPI Cards Section -->
+    <div class="kpi-grid">
+        <div class="kpi-card kpi-revenue">
+            <div class="kpi-icon">
+                <!-- Heroicon: Currency Dollar -->
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                    stroke="currentColor" width="28" height="28">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <div class="kpi-content">
+                <h3 class="kpi-label">Total Revenue</h3>
+                <p class="kpi-value">GH₵ {{ total_revenue|default:"0.00" }}</p>
+                <span class="kpi-trend {{ revenue_trend|default:'neutral' }}">
+                    {{ revenue_change_display|default:"0%" }}
+                </span>
+            </div>
+        </div>
+
+        <div class="kpi-card kpi-sessions">
+            <div class="kpi-icon">
+                <!-- Heroicon: Tag -->
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                    stroke="currentColor" width="28" height="28">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 8V3c0-.552.448-1 1-1zm5 5h.01" />
+                </svg>
+            </div>
+            <div class="kpi-content">
+                <h3 class="kpi-label">Total Sessions</h3>
+                <p class="kpi-value">{{ total_sessions|default:"0" }}</p>
+                <span class="kpi-trend {{ sessions_trend|default:'neutral' }}">
+                    {{ sessions_change_display|default:"0%" }}
+                </span>
+            </div>
+        </div>
+
+        <div class="kpi-card kpi-energy">
+            <div class="kpi-icon">
+                <!-- Heroicon: Lightning Bolt -->
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                    stroke="currentColor" width="28" height="28">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+            </div>
+            <div class="kpi-content">
+                <h3 class="kpi-label">Energy Dispensed</h3>
+                <p class="kpi-value">{{ total_kwh|default:"0" }} kWh</p>
+                <span class="kpi-trend {{ kwh_trend|default:'neutral' }}">
+                    {{ kwh_change_display|default:"0%" }}
+                </span>
+            </div>
+        </div>
+
+        <div class="kpi-card kpi-drivers">
+            <div class="kpi-icon">
+                <!-- Heroicon: Users -->
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                    stroke="currentColor" width="28" height="28">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+            </div>
+            <div class="kpi-content">
+                <h3 class="kpi-label">Internal vs External</h3>
+                <p class="kpi-value">{{ internal_sessions|default:"0" }} / {{ external_sessions|default:"0" }}</p>
+                <span class="kpi-trend">
+                    {{ internal_percentage|default:"0" }}% internal
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="main-grid">
+
+        <!-- Left Column: Charts & Analytics -->
+        <div class="left-column">
+
+            <!-- Charging Activity Chart -->
+            <div class="card chart-card">
+                <div class="card-header">
+                    <h2>Charging Activity</h2>
+                    <div class="chart-controls">
+                        <button class="btn-filter active" data-period="week">Week</button>
+                        <button class="btn-filter" data-period="month">Month</button>
+                        <button class="btn-filter" data-period="year">Year</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <canvas id="sessionsChart"></canvas>
+                </div>
+                <div class="chart-stats">
+                    <div class="stat-item">
+                        <span class="stat-label">Peak Hour</span>
+                        <span class="stat-value">{{ peak_hour|default:"2:00 PM" }}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Most Used Station</span>
+                        <span class="stat-value">{{ most_used_station|default:"Station A" }}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Unique Drivers</span>
+                        <span class="stat-value">{{ unique_drivers|default:"0" }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Breakdown -->
+            <div class="payment-breakdown">
+                <div class="payment-card momo-card">
+                    <div class="payment-icon">
+                        <!-- Heroicon: Device Mobile -->
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                            stroke="currentColor" width="28" height="28">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                        </svg>
+                    </div>
+                    <div class="payment-content">
+                        <h4>MoMo Payments</h4>
+                        <p class="payment-amount">GH₵ {{ momo_revenue|default:"0.00" }}</p>
+                        <span class="payment-count">{{ momo_count|default:"0" }} transactions</span>
+                    </div>
+                </div>
+
+                <div class="payment-card cash-card">
+                    <div class="payment-icon">
+                        <!-- Heroicon: Cash -->
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                            stroke="currentColor" width="28" height="28">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                    </div>
+                    <div class="payment-content">
+                        <h4>Cash Payments</h4>
+                        <p class="payment-amount">GH₵ {{ cash_revenue|default:"0.00" }}</p>
+                        <span class="payment-count">{{ cash_count|default:"0" }} transactions</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Station Performance Grid -->
+            <div class="card stations-card">
+                <div class="card-header">
+                    <h2>Station Performance</h2>
+                    <a href="{% url 'admin:index' %}" class="btn-view-all">View All</a>
+                </div>
+                <div class="card-body">
+                    <div class="stations-grid">
+                        {% for station in stations %}
+                        <div class="station-card">
+                            <div class="station-header">
+                                <h3>{{ station.name }}</h3>
+                                <span class="station-status status-{{ station.status|lower }}">
+                                    {{ station.status }}
+                                </span>
+                            </div>
+                            <div class="station-metrics">
+                                <div class="metric">
+                                    <span class="metric-label">Sessions Today</span>
+                                    <span class="metric-value">{{ station.sessions_today }}</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="metric-label">kWh Dispensed</span>
+                                    <span class="metric-value">{{ station.kwh_dispensed }}</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="metric-label">Revenue</span>
+                                    <span class="metric-value">GH₵ {{ station.revenue }}</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="metric-label">Uptime</span>
+                                    <span class="metric-value">{{ station.uptime }}%</span>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="empty-state">
+                            <p>No station data available</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Column: Recent Sessions & Leaderboard -->
+        <div class="right-column">
+
+            <!-- Recent Sessions Feed -->
+            <div class="card sessions-feed-card">
+                <div class="card-header">
+                    <h2>Recent Sessions</h2>
+                    <a href="{% url 'admin:charging_chargingsession_changelist' %}" class="btn-view-all">View All</a>
+                </div>
+                <div class="card-body">
+                    <div class="sessions-feed">
+                        {% for session in recent_sessions %}
+                        <div class="session-item">
+                            <div class="session-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+                                    <circle cx="12" cy="16" r="1"></circle>
+                                    <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+                                </svg>
+                            </div>
+                            <div class="session-content">
+                                <div class="session-header">
+                                    <span class="session-vehicle">{{ session.vehicle }}</span>
+                                    <span class="driver-badge badge-{{ session.driver_type }}">
+                                        {{ session.driver_type }}
+                                    </span>
+                                </div>
+                                <div class="session-details">
+                                    <span class="session-time">{{ session.time_ago }}</span>
+                                    <span class="session-kwh">{{ session.kwh }} kWh</span>
+                                    <span class="session-amount">GH₵ {{ session.amount }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="empty-state">
+                            <p>No recent sessions</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Station Leaderboard -->
+            <div class="card leaderboard-card">
+                <div class="card-header">
+                    <h2>Top Stations Today</h2>
+                </div>
+                <div class="card-body">
+                    <div class="leaderboard">
+                        {% for station in top_stations %}
+                        <div class="leaderboard-item">
+                            <div class="rank rank-{{ forloop.counter }}">{{ forloop.counter }}</div>
+                            <div class="leaderboard-content">
+                                <span class="station-name">{{ station.name }}</span>
+                                <span class="station-revenue">GH₵ {{ station.revenue }}</span>
+                            </div>
+                            <div class="leaderboard-badge">
+                                <span class="sessions-badge">{{ station.sessions }} sessions</span>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="empty-state">
+                            <p>No data available</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script src="{% static 'admin/js/dashboard.js' %}"></script>
+{% endblock %}

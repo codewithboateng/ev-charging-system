@@ -55,6 +55,7 @@ uv run python manage.py runserver
 - Charging Activity chart uses real session data; internal/external split comes from `vehicle.belongs_to_company`.
 - Stations/top stations, payment breakdown, and recent sessions are driven by live data.
 - Apps/Models launcher available on mobile.
+- PWA-ready: manifest + service worker for installability/offline caching. Icons live in `static/icons/`; service worker caches core static assets.
 
 ## Roles and Permissions
 - Owner/superuser: can add stations; can restore/hard-delete sessions.

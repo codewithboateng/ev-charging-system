@@ -12,6 +12,9 @@
 {% block extrahead %}
 {# Inject Django data as JSON using json_script for safe serialization #}
 {{ chart_data|json_script:"dashboard-data" }}
+<link rel="manifest" href="{% static 'manifest.webmanifest' %}">
+<meta name="theme-color" content="#4F46E5">
+<link rel="apple-touch-icon" href="{% static 'icons/icon-192.png' %}">
 {% endblock %}
 
 {% block content %}
@@ -310,4 +313,11 @@
 </div>
 
 <script src="{% static 'admin/js/dashboard.js' %}"></script>
+<script>
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register("/service-worker.js", { scope: "/" });
+    });
+}
+</script>
 {% endblock %}

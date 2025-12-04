@@ -2,7 +2,7 @@ services:
   - type: web
     name: ev-charging-system
     runtime: python
-    buildCommand: uv sync && uv run python manage.py collectstatic --noinput && uv run python manage.py migrate
+    buildCommand: uv sync && uv run python manage.py collectstatic --noinput && uv run python manage.py migrate && uv run python manage.py bootstrap_ev_data
     startCommand: uv run gunicorn uv_charging.wsgi:application
     envVars:
       - key: PYTHON_VERSION
@@ -11,7 +11,12 @@ services:
         generateValue: true
       - key: WEB_CONCURRENCY
         value: 4
+      - key: DEBUG
+        value: "False"
+      - key: RENDER
+        value: "true"
     disk:
       name: sqlite-data
       mountPath: /var/data
       sizeGB: 1
+

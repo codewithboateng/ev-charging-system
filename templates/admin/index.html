@@ -12,37 +12,35 @@
 {% block extrahead %}
 {# Inject Django data as JSON using json_script for safe serialization #}
 {{ chart_data|json_script:"dashboard-data" }}
-<link rel="manifest" href="{% static 'manifest.webmanifest' %}">
 <meta name="theme-color" content="#4F46E5">
-<link rel="apple-touch-icon" href="{% static 'icons/icon-192.png' %}">
 {% endblock %}
 
 {% block content %}
 <div class="dashboard-container">
 
     {% if app_list %}
-        <button class="mobile-nav-toggle" aria-controls="mobile-app-panel" aria-expanded="false">
-            ☰ Apps
-        </button>
-        <div id="mobile-app-panel" class="mobile-app-panel" aria-hidden="true">
-            <div class="mobile-app-panel__content">
-                <div class="mobile-app-panel__header">
-                    <h3>Models</h3>
-                    <button class="mobile-nav-close" aria-label="Close apps panel">×</button>
-                </div>
-                <div class="mobile-app-panel__body">
-                    <ul class="mobile-model-list">
-                        {% for app in app_list %}
-                            {% for model in app.models %}
-                                {% if model.admin_url %}
-                                    <li><a class="mobile-model-link" href="{{ model.admin_url }}">{{ model.name }}</a></li>
-                                {% endif %}
-                            {% endfor %}
-                        {% endfor %}
-                    </ul>
-                </div>
+    <button class="mobile-nav-toggle" aria-controls="mobile-app-panel" aria-expanded="false">
+        ☰ Apps
+    </button>
+    <div id="mobile-app-panel" class="mobile-app-panel" aria-hidden="true">
+        <div class="mobile-app-panel__content">
+            <div class="mobile-app-panel__header">
+                <h3>Models</h3>
+                <button class="mobile-nav-close" aria-label="Close apps panel">×</button>
+            </div>
+            <div class="mobile-app-panel__body">
+                <ul class="mobile-model-list">
+                    {% for app in app_list %}
+                    {% for model in app.models %}
+                    {% if model.admin_url %}
+                    <li><a class="mobile-model-link" href="{{ model.admin_url }}">{{ model.name }}</a></li>
+                    {% endif %}
+                    {% endfor %}
+                    {% endfor %}
+                </ul>
             </div>
         </div>
+    </div>
     {% endif %}
 
     <!-- Hero KPI Cards Section -->
@@ -313,11 +311,4 @@
 </div>
 
 <script src="{% static 'admin/js/dashboard.js' %}"></script>
-<script>
-if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-        navigator.serviceWorker.register("/service-worker.js", { scope: "/" });
-    });
-}
-</script>
 {% endblock %}
